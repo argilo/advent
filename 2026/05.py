@@ -115,5 +115,6 @@ while True:
     values = new_values
 
 ans = sum(values)
+print(ans)
 
 # aocd.submit(ans, part="b", day=DAY, year=YEAR)
