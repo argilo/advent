@@ -32,54 +32,52 @@ data = aocd.get_data(day=DAY, year=YEAR)
 
 lines = data.splitlines()
 
-ignore = ['HFBCT', 'FF', 'DDJN', 'PTQ', 'PDGKNS', 'TT', 'FK', 'KVNWBF', 'BHH', 'RJN', 'TGQVTV', 'FJ', 'PWJ', 'KCNMT', 'WSKN', 'NH', 'SSVFPP', 'FRCHTN', 'HNBBTN', 'WTMMS', 'C', 'MQQQ', 'VVHHT', 'RDWVSD', 'NR', 'VVGRTJ', 'VQ', 'JSVT', 'K', 'BHK', 'SHOVEL', 'WTWQC', 'QDSB', 'MFH', 'CHTHDT', 'TSWGFV', 'TRPJBQ', 'GMJ', 'PDMN', 'MPWMN', 'NJCCFD', 'G', 'VQW', 'FH', 'BJKGRP', 'PQNV', 'FPK', 'GMG', 'PRC', 'HRK', 'TNJKH', 'WPHK', 'QR', 'NDDGTJ', 'HK', 'DJPMG', 'S', 'GNKQT', 'FWMMD', 'QTMMN', 'HNCGNW', 'BTQ', 'CHHJ', 'D', 'KNN', 'VQTRFD', 'FHBB', 'SHBJPD', 'N', 'CT', 'HDR', 'VVW', 'PDWJG', 'MPMFRC', 'KHMNJ', 'DBF', 'GRJCDV', 'DVB', 'BKSP', 'CTCN', 'F', 'VWTTM', 'KVQNT', 'MDBPG', 'BQSNM', 'DKTJP', 'TBC', 'BJVPC', 'NMDT', 'P', 'SDBSMF', 'QPJWP', 'R', 'PKR', 'JJ', 'RHMV', 'HJ', 'PCVQMM', 'WKDC', 'FG', 'BGP', 'FFQTBR', 'MDMFGM', 'DPM', 'KRHPDH', 'SSNHK', 'PNJWR', 'CS', 'T', 'Q', 'VTGG', 'BP', 'BB', 'GWSF', 'HGV', 'QM', 'GWNTTS', 'KF', 'KPFRW', 'HJH', 'WWRCS', 'BJBJJH', 'H', 'SN', 'PSTDH', 'WK', 'BRFBBC', 'PDRQ', 'SK', 'J', 'KD', 'CNRTQQ', 'NVHDCW', 'DBHHS', 'NJRRMS', 'KSS', 'SMQHF', 'CMHV', 'PMJQFC', 'PGGVBT', 'HD', 'RH', 'GDWSQH', 'M', 'VNB', 'TMTTM', 'FKJKC', 'TD', 'CSWJ', 'V', 'HNCNV', 'NVDC', 'JW']
-
-names = {}
-eqs1 = []
-eqs2 = []
 g = nx.Graph()
 for line in lines:
     parts = line.split()
     name = parts[0]
 
-    if name in ignore:
-        continue
-
-    if name not in names:
-        names[name] = (var(name + "_x"), var(name + "_y"))
-
     if parts[2] == "at":
-        x, y = [int(n) for n in parts[3].split(",")]
-        eqs1.append(names[name][0] == x)
-        eqs2.append(names[name][1] == y)
+        pass
     elif parts[2] == "between":
         point1 = parts[3]
         point2 = parts[5]
         g.add_edge(name, point1)
         g.add_edge(name, point2)
-        if point1 not in names:
-            names[point1] = (var(point1 + "_x"), var(point1 + "_y"))
-        if point2 not in names:
-            names[point2] = (var(point2 + "_x"), var(point2 + "_y"))
-        eqs1.append(names[name][0] == (names[point1][0] + names[point2][0]) / 2)
-        eqs2.append(names[name][1] == (names[point1][1] + names[point2][1]) / 2)
     elif parts[3] == "from":
         point = parts[4]
         g.add_edge(name, point)
-        if point not in names:
-            names[point] = (var(point + "_x"), var(point + "_y"))
-        dx, dy = [int(n) for n in parts[2].split(",")]
-        eqs1.append(names[name][0] == names[point][0] + dx)
-        eqs2.append(names[name][1] == names[point][1] + dy)
 
-# for comp in nx.connected_components(g):
-#     print(comp, len(comp), "SHOVEL" in comp, "X" in comp)
+for component in nx.connected_components(g):
+    eqs_x = []
+    eqs_y = []
+    for line in lines:
+        parts = line.split()
+        name = parts[0]
 
-sol1 = solve(eqs1, solution_dict=True)[0]
-# print(sol1)
-sol2 = solve(eqs2, solution_dict=True)[0]
-# print(sol2)
-x = sol1[names["X"][0]]
-y = sol2[names["X"][1]]
-ans = f"{x},{y}"
-print(ans)
+        if name not in component:
+            continue
+
+        if parts[2] == "at":
+            x, y = [int(n) for n in parts[3].split(",")]
+            eqs_x.append(var(name + "_x") == x)
+            eqs_y.append(var(name + "_y") == y)
+        elif parts[2] == "between":
+            point1 = parts[3]
+            point2 = parts[5]
+            eqs_x.append(var(name + "_x") == (var(point1 + "_x") + var(point2 + "_x")) / 2)
+            eqs_y.append(var(name + "_y") == (var(point1 + "_y") + var(point2 + "_y")) / 2)
+        elif parts[3] == "from":
+            point = parts[4]
+            dx, dy = [int(n) for n in parts[2].split(",")]
+            eqs_x.append(var(name + "_x") == var(point + "_x") + dx)
+            eqs_y.append(var(name + "_y") == var(point + "_y") + dy)
+
+    sol_x = solve(eqs_x, solution_dict=True)[0]
+    sol_y = solve(eqs_y, solution_dict=True)[0]
+    for target in ("SHOVEL", "X"):
+        if target in component:
+            x = sol_x[var(target + "_x")]
+            y = sol_y[var(target + "_y")]
+            ans = f"{x},{y}"
+            print(target, ans)
