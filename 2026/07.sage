@@ -14,7 +14,6 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import aocd  # sage --pip install aocd
-import networkx as nx
 
 YEAR = 2026
 DAY = 7
@@ -32,52 +31,69 @@ data = aocd.get_data(day=DAY, year=YEAR)
 
 lines = data.splitlines()
 
-g = nx.Graph()
+vars = {}
+var_num = 0
 for line in lines:
     parts = line.split()
-    name = parts[0]
 
     if parts[2] == "at":
-        pass
+        names = [parts[0]]
     elif parts[2] == "between":
-        point1 = parts[3]
-        point2 = parts[5]
-        g.add_edge(name, point1)
-        g.add_edge(name, point2)
+        names = [parts[0], parts[3], parts[5]]
     elif parts[3] == "from":
-        point = parts[4]
-        g.add_edge(name, point)
+        names = [parts[0], parts[4]]
+    for name in names:
+        if name not in vars:
+            vars[name] = var_num
+            var_num += 1
 
-for component in nx.connected_components(g):
-    eqs_x = []
-    eqs_y = []
-    for line in lines:
-        parts = line.split()
-        name = parts[0]
+vector_x = []
+vector_y = []
+matrix_x = []
+matrix_y = []
+for line in lines:
+    parts = line.split()
+    row_x = [0] * var_num
+    row_y = [0] * var_num
 
-        if name not in component:
-            continue
+    if parts[2] == "at":
+        x, y = [int(n) for n in parts[3].split(",")]
+        row_x[vars[parts[0]]] = 1
+        vector_x.append(x)
+        row_y[vars[parts[0]]] = 1
+        vector_y.append(y)
+    elif parts[2] == "between":
+        row_x[vars[parts[0]]] = 2
+        row_x[vars[parts[3]]] = -1
+        row_x[vars[parts[5]]] = -1
+        vector_x.append(0)
+        row_y[vars[parts[0]]] = 2
+        row_y[vars[parts[3]]] = -1
+        row_y[vars[parts[5]]] = -1
+        vector_y.append(0)
+    elif parts[3] == "from":
+        dx, dy = [int(n) for n in parts[2].split(",")]
+        row_x[vars[parts[0]]] = 1
+        row_x[vars[parts[4]]] = -1
+        vector_x.append(dx)
+        row_y[vars[parts[0]]] = 1
+        row_y[vars[parts[4]]] = -1
+        vector_y.append(dy)
+    
+    matrix_x.append(row_x)
+    matrix_y.append(row_y)
 
-        if parts[2] == "at":
-            x, y = [int(n) for n in parts[3].split(",")]
-            eqs_x.append(var(name + "_x") == x)
-            eqs_y.append(var(name + "_y") == y)
-        elif parts[2] == "between":
-            point1 = parts[3]
-            point2 = parts[5]
-            eqs_x.append(var(name + "_x") == (var(point1 + "_x") + var(point2 + "_x")) / 2)
-            eqs_y.append(var(name + "_y") == (var(point1 + "_y") + var(point2 + "_y")) / 2)
-        elif parts[3] == "from":
-            point = parts[4]
-            dx, dy = [int(n) for n in parts[2].split(",")]
-            eqs_x.append(var(name + "_x") == var(point + "_x") + dx)
-            eqs_y.append(var(name + "_y") == var(point + "_y") + dy)
+A_x = matrix(QQ, matrix_x)
+b_x = vector(QQ, vector_x)
+A_y = matrix(QQ, matrix_y)
+b_y = vector(QQ, vector_y)
+sol_x = A_x.solve_right(b_x)
+sol_y = A_y.solve_right(b_y)
 
-    sol_x = solve(eqs_x, solution_dict=True)[0]
-    sol_y = solve(eqs_y, solution_dict=True)[0]
-    for target in ("SHOVEL", "X"):
-        if target in component:
-            x = sol_x[var(target + "_x")]
-            y = sol_y[var(target + "_y")]
-            ans = f"{x},{y}"
-            print(target, ans)
+x = sol_x[vars["SHOVEL"]]
+y = sol_y[vars["SHOVEL"]]
+print(f"{x},{y}")
+
+x = sol_x[vars["X"]]
+y = sol_y[vars["X"]]
+print(f"{x},{y}")
