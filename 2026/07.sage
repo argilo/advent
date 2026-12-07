@@ -13,10 +13,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import aocd  # sage --pip install aocd
 import networkx as nx
 
-with open("07.txt") as f:
-    data = f.read()
+YEAR = 2026
+DAY = 7
+
+data = aocd.get_data(day=DAY, year=YEAR)
 # data = """A is at 10606,13707
 # B is +17,-161 from A
 # C is -91,+60 from D
