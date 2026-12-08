@@ -70,4 +70,4 @@ for n in range(start, start + length):
     ans += letter_at(n)
 print(ans)
 
-aocd.submit(ans, part="b", day=DAY, year=YEAR)
+# aocd.submit(ans, part="b", day=DAY, year=YEAR)
