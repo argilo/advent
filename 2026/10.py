@@ -17,7 +17,7 @@
 
 import aocd
 import collections
-import random
+import itertools
 import networkx as nx
 
 YEAR = 2026
@@ -52,7 +52,7 @@ data = aocd.get_data(day=DAY, year=YEAR)
 
 boards = data.split("\n\n")
 
-prod = 1
+ans = 1
 for board in boards:
     spaces = set()
     robots = set()
@@ -76,22 +76,15 @@ for board in boards:
         if (r, c+1) in spaces:
             G.add_edge((r, c), (r, c+1))
     sm = 0
-    p2 = 1
     for comp in nx.connected_components(G):
-        print(len(comp))
-        p2 *= len(comp)
         robot = list(comp & robots)[0]
         shelter = list(comp & shelters)[0]
         sm += nx.shortest_path_length(G, source=robot, target=shelter)
-    print(p2)
-    prod *= sm
-    # print()
+    ans *= sm
 
-ans = prod
 print(ans)
 
 # aocd.submit(ans, part="a", day=DAY, year=YEAR)
-
 
 moves = {
     "U": (-1, 0),
@@ -100,7 +93,33 @@ moves = {
     "R": (0, 1)
 }
 
-prod = 1
+
+def shortest_broadcast(spaces, robots, shelters):
+    max_len = 0
+    seen = {robots}
+    qu = collections.deque([("", robots)])
+    while qu:
+        seq, curr = qu.popleft()
+        if len(seq) > max_len:
+            max_len = len(seq)
+            # print("up to", max_len)
+        if curr == shelters:
+            return seq
+        for dir, (dr, dc) in moves.items():
+            nxt = tuple((r+dr, c+dc) if (r+dr, c+dc) in spaces else (r, c) for r, c in curr)
+            if nxt not in seen:
+                seen.add(nxt)
+                qu.append((seq + dir, nxt))
+
+
+def test_broadcast(spaces, robots, shelters, seq):
+    for c in seq:
+        dr, dc = moves[c]
+        robots = tuple((r+dr, c+dc) if (r+dr, c+dc) in spaces else (r, c) for r, c in robots)
+    return robots == shelters
+
+
+ans = 1
 for board in boards:
     spaces = set()
     robots = list()
@@ -119,34 +138,25 @@ for board in boards:
     robots = tuple(robots)
     shelters = tuple(shelters)
 
-    # if len(robots) == 12:
-    #     continue
-
     max_len = 0
-    success = False
-    while not success:
-        seen = {robots}
-        qu = collections.deque([("", robots)])
-        while qu:
-            seq, curr = qu.popleft()
-            if len(seq) > max_len:
+    if len(robots) >= 12:
+        for comb in itertools.combinations(range(len(robots)), 6):
+            short_robots = tuple(robot for i, robot in enumerate(robots) if i in comb)
+            short_shelters = tuple(shelter for i, shelter in enumerate(shelters) if i in comb)
+            seq = shortest_broadcast(spaces, short_robots, short_shelters)
+            if len(seq) >= max_len:
+                print(comb, len(seq), seq)
                 max_len = len(seq)
-                print("up to", max_len)
-            if curr == shelters:
-                print(len(seq), seq)
-                prod *= len(seq)
-                success = True
-                break
-            for dir, (dr, dc) in moves.items():
-                if dir in ("U", "L") and random.random() < 0.60:
-                    continue
-                nxt = tuple((r+dr, c+dc) if (r+dr, c+dc) in spaces else (r, c) for r, c in curr)
-                if nxt not in seen:
-                    seen.add(nxt)
-                    qu.append((seq + dir, nxt))
+                if test_broadcast(spaces, robots, shelters, seq):
+                    print("Good!")
+                    ans *= len(seq)
+                    break
+        print("done")
+    else:
+        seq = shortest_broadcast(spaces, robots, shelters)
+        print(len(seq), seq)
+        ans *= len(seq)
 
-ans = prod * 35
 print(ans)
-
 
 # aocd.submit(ans, part="b", day=DAY, year=YEAR)
